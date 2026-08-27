@@ -1,0 +1,963 @@
+{
+  "name": "Asther Media - Ticketing System",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "16bac56e-3840-453e-9961-061f4487d5bd",
+      "name": "When clicking ‘Execute workflow’",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        32,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "airtableOAuth2Api",
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "value": "appe0fHkhN8lG9MBF",
+          "mode": "list",
+          "cachedResultName": "Asther Media - Ticketing System",
+          "cachedResultUrl": "https://airtable.com/appe0fHkhN8lG9MBF"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tblvJ4ZZ9S7AXYZkS",
+          "mode": "list",
+          "cachedResultName": "Tickets",
+          "cachedResultUrl": "https://airtable.com/appe0fHkhN8lG9MBF/tblvJ4ZZ9S7AXYZkS"
+        },
+        "filterByFormula": "{Estado} = 'Pendiente'",
+        "returnAll": false,
+        "limit": 5,
+        "options": {},
+        "sort": {
+          "property": []
+        }
+      },
+      "id": "66520bad-990b-4eca-a4a3-9f4dcd3e9d10",
+      "name": "Search records",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        256,
+        0
+      ],
+      "credentials": {
+        "airtableOAuth2Api": {
+          "id": "5BaEA3SpgGxSARn7",
+          "name": "Airtable account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.cohere.com/v2/chat",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"command-a-03-2025\",\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"Eres un agente de Triage de TI para Asther Media. Analiza el problema del cliente y determina la Categoría y Prioridad.\\nCategorías: Pipeline Caído, Data Analytics, Error API / Cuota, Soporte General.\\nPrioridades: Baja, Media, Alta, Crítica.\\nResponde estrictamente con 2 líneas:\\nCategoría: <categoria>\\nPrioridad: <prioridad>\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": \"Asunto: {{ $json.fields.Asunto }}\\nDescripción: {{ $json.fields.Descripcion_Problema }}\"\n    }\n  ]\n}",
+        "options": {}
+      },
+      "id": "234b1661-8329-4484-a8bb-046da8be900a",
+      "name": "HTTP Request",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        480,
+        0
+      ],
+      "alwaysOutputData": false,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "EExNGh3IldKzYVUZ",
+          "name": "Header Auth account 2"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "databasePage",
+        "operation": "getAll",
+        "dataSourceId": {
+          "__rl": true,
+          "value": "3c47c270-e40b-805d-bd63-000bfab6a751",
+          "mode": "list",
+          "cachedResultName": "SOP",
+          "cachedResultUrl": "https://app.notion.com/p/3c47c270e40b80cea000da9218c70e8e"
+        },
+        "returnAll": true,
+        "options": {}
+      },
+      "id": "daea35bf-3250-4e53-a640-daa7fad53353",
+      "name": "Get many database pages",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 3,
+      "position": [
+        704,
+        0
+      ],
+      "alwaysOutputData": false,
+      "credentials": {
+        "notionOAuth2Api": {
+          "id": "eKylopfmHvf1Dq8S",
+          "name": "Notion account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.cohere.com/v2/chat",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"command-a-03-2025\",\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"Eres un Ingeniero Senior de Soporte en Asther Media. Redacta una propuesta de solución técnica clara y profesional para el cliente, utilizando el SOP correspondiente a la categoría del problema.\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": {{ JSON.stringify(\"Cliente: \" + $('Search records').item.json.fields.Cliente + \"\\nAsunto: \" + $('Search records').item.json.fields.Asunto + \"\\nProblema: \" + $('Search records').item.json.fields.Descripcion_Problema + \"\\n\\nAnalisis previo:\\n\" + $('HTTP Request').item.json.message.content[0].text + \"\\n\\nSOPs Disponibles:\\n\" + $input.all().map(i => i.json.property_text || i.json.properties.Name.title[0].plain_text).join(\"\\n\\n\")) }}\n    }\n  ]\n}",
+        "options": {}
+      },
+      "id": "6fc69c7e-3c52-4898-847b-adaee532187a",
+      "name": "HTTP Request1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        928,
+        0
+      ],
+      "alwaysOutputData": false,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "EExNGh3IldKzYVUZ",
+          "name": "Header Auth account 2"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "authentication": "airtableOAuth2Api",
+        "operation": "update",
+        "base": {
+          "__rl": true,
+          "value": "appe0fHkhN8lG9MBF",
+          "mode": "list",
+          "cachedResultName": "Asther Media - Ticketing System",
+          "cachedResultUrl": "https://airtable.com/appe0fHkhN8lG9MBF"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tblvJ4ZZ9S7AXYZkS",
+          "mode": "list",
+          "cachedResultName": "Tickets",
+          "cachedResultUrl": "https://airtable.com/appe0fHkhN8lG9MBF/tblvJ4ZZ9S7AXYZkS"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Aprobado_Humano": false,
+            "id": "={{ $('Search records').item.json.id }}",
+            "Categoria_IA": "={{ ['Bug Código', 'Data Analytics', 'Pipeline Caído', 'Soporte General', 'Error API / Cuota'].includes($('HTTP Request').item.json.message.content[0].text.split('\\n')[0].replace('Categoría:', '').replace('Categoria:', '').trim()) ? $('HTTP Request').item.json.message.content[0].text.split('\\n')[0].replace('Categoría:', '').replace('Categoria:', '').trim() : 'Otro' }}",
+            "Prioridad_IA": "={{ $('HTTP Request').item.json.message.content[0].text.split('\\n')[1].replace('Prioridad:', '').trim() }}",
+            "Diagnostico_RAG": "={{ $('HTTP Request').item.json.message.content[0].text.split('\\n')[1].replace('Prioridad:', '').trim() }}",
+            "Borrador_Respuesta": "={{ $json.message.content[0].text }}",
+            "Estado": "Procesando IA"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": true
+            },
+            {
+              "id": "Ticket_ID",
+              "displayName": "Ticket_ID",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": true,
+              "removed": true
+            },
+            {
+              "id": "Cliente",
+              "displayName": "Cliente",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Email_Cliente",
+              "displayName": "Email_Cliente",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Asunto",
+              "displayName": "Asunto",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Descripcion_Problema",
+              "displayName": "Descripcion_Problema",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Categoria_IA",
+              "displayName": "Categoria_IA",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "options",
+              "options": [
+                {
+                  "name": "Bug Código",
+                  "value": "Bug Código"
+                },
+                {
+                  "name": "Data Analytics",
+                  "value": "Data Analytics"
+                },
+                {
+                  "name": "Pipeline Caído",
+                  "value": "Pipeline Caído"
+                },
+                {
+                  "name": "Otro",
+                  "value": "Otro"
+                },
+                {
+                  "name": "Error API / Cuota",
+                  "value": "Error API / Cuota"
+                },
+                {
+                  "name": "Soporte General",
+                  "value": "Soporte General"
+                }
+              ],
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Prioridad_IA",
+              "displayName": "Prioridad_IA",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "options",
+              "options": [
+                {
+                  "name": "Baja",
+                  "value": "Baja"
+                },
+                {
+                  "name": "Media",
+                  "value": "Media"
+                },
+                {
+                  "name": "Alta",
+                  "value": "Alta"
+                },
+                {
+                  "name": "Crítica",
+                  "value": "Crítica"
+                }
+              ],
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Diagnostico_RAG",
+              "displayName": "Diagnostico_RAG",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Borrador_Respuesta",
+              "displayName": "Borrador_Respuesta",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Estado",
+              "displayName": "Estado",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "options",
+              "options": [
+                {
+                  "name": "Pendiente",
+                  "value": "Pendiente"
+                },
+                {
+                  "name": "Procesando IA",
+                  "value": "Procesando IA"
+                },
+                {
+                  "name": "Pendiente Aprobacio",
+                  "value": "Pendiente Aprobacio"
+                },
+                {
+                  "name": "Aprobado por Humano",
+                  "value": "Aprobado por Humano"
+                },
+                {
+                  "name": "Resuelto",
+                  "value": "Resuelto"
+                },
+                {
+                  "name": "Error",
+                  "value": "Error"
+                }
+              ],
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Aprobado_Humano",
+              "displayName": "Aprobado_Humano",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "boolean",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Logs",
+              "displayName": "Logs",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "array",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "7de5e8e0-8e9f-4d3b-b813-7c9e00746781",
+      "name": "Update record",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        1248,
+        0
+      ],
+      "credentials": {
+        "airtableOAuth2Api": {
+          "id": "5BaEA3SpgGxSARn7",
+          "name": "Airtable account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "airtableOAuth2Api",
+        "operation": "create",
+        "base": {
+          "__rl": true,
+          "value": "appe0fHkhN8lG9MBF",
+          "mode": "list",
+          "cachedResultName": "Asther Media - Ticketing System",
+          "cachedResultUrl": "https://airtable.com/appe0fHkhN8lG9MBF"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tbls4WbuH0cHTqGRt",
+          "mode": "list",
+          "cachedResultName": "Logs",
+          "cachedResultUrl": "https://airtable.com/appe0fHkhN8lG9MBF/tbls4WbuH0cHTqGRt"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Ticket_Relacionado": "=[ \"{{ $('Search records').item.json.id }}\" ]",
+            "Status_Execution": "Success",
+            "Tokens_Consumidos": "={{ $('HTTP Request1').item.json.usage.tokens.input_tokens + $('HTTP Request1').item.json.usage.tokens.output_tokens }}",
+            "Modelo_Usado": "Cohere"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Log_ID",
+              "displayName": "Log_ID",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": true,
+              "removed": true
+            },
+            {
+              "id": "Ticket_Relacionado",
+              "displayName": "Ticket_Relacionado",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "array",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": true,
+              "removed": true
+            },
+            {
+              "id": "Status_Execution",
+              "displayName": "Status_Execution",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "options",
+              "options": [
+                {
+                  "name": "Success",
+                  "value": "Success"
+                },
+                {
+                  "name": "API_Error",
+                  "value": "API_Error"
+                },
+                {
+                  "name": "HITL_Passed",
+                  "value": "HITL_Passed"
+                },
+                {
+                  "name": "Fallback",
+                  "value": "Fallback"
+                }
+              ],
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Modelo_Usado",
+              "displayName": "Modelo_Usado",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "options",
+              "options": [
+                {
+                  "name": "GPT-4o-mini",
+                  "value": "GPT-4o-mini"
+                },
+                {
+                  "name": "Claude 3.5",
+                  "value": "Claude 3.5"
+                },
+                {
+                  "name": "Claude 3.5 Sonnet",
+                  "value": "Claude 3.5 Sonnet"
+                },
+                {
+                  "name": "Cohere",
+                  "value": "Cohere"
+                }
+              ],
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Tokens_Consumidos",
+              "displayName": "Tokens_Consumidos",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Costo_Estimado_USD",
+              "displayName": "Costo_Estimado_USD",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": true,
+              "removed": true
+            },
+            {
+              "id": "Error_Payload",
+              "displayName": "Error_Payload",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        1536,
+        0
+      ],
+      "id": "7a3c6364-2444-4e61-beac-c757921869e4",
+      "name": "Create a record",
+      "credentials": {
+        "airtableOAuth2Api": {
+          "id": "5BaEA3SpgGxSARn7",
+          "name": "Airtable account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0BS0V36ZKP",
+          "mode": "list",
+          "cachedResultName": "soporte-triage"
+        },
+        "text": "=={{ \"🚨 *Nuevo Ticket en Revisión - Asther Media* 🚨\\n\\n*Cliente:* \" + $('Search records').item.json.fields.Cliente + \"\\n*Asunto:* \" + $('Search records').item.json.fields.Asunto + \"\\n*Categoría IA:* \" + $('Update record').item.json.fields.Categoria_IA + \"\\n*Prioridad IA:* \" + $('Update record').item.json.fields.Prioridad_IA + \"\\n\\n💡 *Propuesta de Solución (RAG):*\\n\" + $('Update record').item.json.fields.Borrador_Respuesta + \"\\n\\n⚠️ _Por favor, validar en Airtable para aprobación humana._\" }}",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        2208,
+        -256
+      ],
+      "id": "dc067155-adac-46ca-9b43-807536df3c59",
+      "name": "Send a message",
+      "webhookId": "bae171ac-56df-4b1e-8d2a-26b965100af6",
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "HrLuJrc1zf1512Uf",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "satelitestienda@gmail.com",
+        "subject": "==[Triage IA] Ticket Pendiente de Revisión: {{ $('Search records').item.json.fields.Asunto }}",
+        "emailType": "text",
+        "message": "=={{ \"🚨 *Nuevo Ticket en Revisión - Asther Media* 🚨\\n\\n*Cliente:* \" + $('Search records').item.json.fields.Cliente + \"\\n*Asunto:* \" + $('Search records').item.json.fields.Asunto + \"\\n*Categoría IA:* \" + $('Update record').item.json.fields.Categoria_IA + \"\\n*Prioridad IA:* \" + $('Update record').item.json.fields.Prioridad_IA + \"\\n\\n💡 *Propuesta de Solución (RAG):*\\n\" + $('Update record').item.json.fields.Borrador_Respuesta + \"\\n\\n⚠️ _Por favor, validar en Airtable para aprobación humana._\" }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2240,
+        128
+      ],
+      "id": "3c5b9f63-e47b-4f90-8828-94b3abdabe82",
+      "name": "Send a message1",
+      "webhookId": "4794c862-a612-42fc-af46-ea97a792fe74",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "YlzTskBvslFalvwF",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "numberInputs": 3
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1216,
+        416
+      ],
+      "id": "308c9eae-5046-4b61-b945-725ee10a15d0",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "authentication": "airtableOAuth2Api",
+        "operation": "create",
+        "base": {
+          "__rl": true,
+          "value": "appe0fHkhN8lG9MBF",
+          "mode": "list",
+          "cachedResultName": "Asther Media - Ticketing System",
+          "cachedResultUrl": "https://airtable.com/appe0fHkhN8lG9MBF"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tbls4WbuH0cHTqGRt",
+          "mode": "list",
+          "cachedResultName": "Logs",
+          "cachedResultUrl": "https://airtable.com/appe0fHkhN8lG9MBF/tbls4WbuH0cHTqGRt"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Status_Execution": "ERROR",
+            "Modelo_Usado": "Cohere",
+            "Ticket_Relacionado": "==[ \"{{ $('Search records').item.json.id }}\" ]",
+            "Tokens_Consumidos": 0,
+            "Error_Payload": "=={{ $json.error?.message || $json.message || JSON.stringify($json) }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Log_ID",
+              "displayName": "Log_ID",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": true,
+              "removed": true
+            },
+            {
+              "id": "Ticket_Relacionado",
+              "displayName": "Ticket_Relacionado",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "array",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": true,
+              "removed": true
+            },
+            {
+              "id": "Status_Execution",
+              "displayName": "Status_Execution",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "options",
+              "options": [
+                {
+                  "name": "Success",
+                  "value": "Success"
+                },
+                {
+                  "name": "API_Error",
+                  "value": "API_Error"
+                },
+                {
+                  "name": "HITL_Passed",
+                  "value": "HITL_Passed"
+                },
+                {
+                  "name": "Fallback",
+                  "value": "Fallback"
+                },
+                {
+                  "name": "ERROR",
+                  "value": "ERROR"
+                }
+              ],
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Modelo_Usado",
+              "displayName": "Modelo_Usado",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "options",
+              "options": [
+                {
+                  "name": "GPT-4o-mini",
+                  "value": "GPT-4o-mini"
+                },
+                {
+                  "name": "Claude 3.5",
+                  "value": "Claude 3.5"
+                },
+                {
+                  "name": "Claude 3.5 Sonnet",
+                  "value": "Claude 3.5 Sonnet"
+                },
+                {
+                  "name": "Cohere",
+                  "value": "Cohere"
+                }
+              ],
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Tokens_Consumidos",
+              "displayName": "Tokens_Consumidos",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Costo_Estimado_USD",
+              "displayName": "Costo_Estimado_USD",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": true,
+              "removed": true
+            },
+            {
+              "id": "Error_Payload",
+              "displayName": "Error_Payload",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        1440,
+        416
+      ],
+      "id": "4f440783-2169-44ba-b9e5-d87c74a83c16",
+      "name": "Create a record1",
+      "credentials": {
+        "airtableOAuth2Api": {
+          "id": "5BaEA3SpgGxSARn7",
+          "name": "Airtable account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Search records",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search records": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Get many database pages",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Get many database pages": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "Update record",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update record": {
+      "main": [
+        [
+          {
+            "node": "Create a record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        []
+      ]
+    },
+    "Create a record": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send a message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Create a record1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "05933b85-500b-4547-a2c9-ae7159db907d",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "4fc0501f9608e75e169e8c53cf0c572e5b853688dfc6c492b7b4c1e5472fe5fd"
+  },
+  "nodeGroups": [],
+  "id": "ZLsmVLgc7TN9qTM7",
+  "tags": []
+}
